@@ -43,37 +43,37 @@ export default function Interview() {
     sessionRef.current = null;
   };
 
-  const handleStart = async () => {
+  const handleStart = () => {
+    if (isLive) return; // already connecting/live — ignore a second click
     setDetail(undefined);
     setTranscript([]);
     setSecondsLeft(SESSION_LIMIT_SECONDS);
+    setStatus("connecting");
 
-    try {
-      sessionRef.current = await startLiveSession({
-        onStatus: (next, nextDetail) => {
-          setStatus(next);
-          setDetail(nextDetail);
-          if (next === "live") {
-            stopTimer();
-            timerRef.current = setInterval(() => {
-              setSecondsLeft((s) => {
-                if (s <= 1) {
-                  handleStop();
-                  return 0;
-                }
-                return s - 1;
-              });
-            }, 1000);
-          }
-          if (next === "ended" || next === "mic-blocked" || next === "connection-lost" || next === "quota-reached" || next === "error") {
-            stopTimer();
-          }
-        },
-        onTranscript: setTranscript,
-      });
-    } catch {
-      // status already reported via onStatus
-    }
+    // startLiveSession returns the handle synchronously (before mic/token/
+    // socket setup finishes), so Stop works immediately even mid-connect.
+    sessionRef.current = startLiveSession({
+      onStatus: (next, nextDetail) => {
+        setStatus(next);
+        setDetail(nextDetail);
+        if (next === "live") {
+          stopTimer();
+          timerRef.current = setInterval(() => {
+            setSecondsLeft((s) => {
+              if (s <= 1) {
+                handleStop();
+                return 0;
+              }
+              return s - 1;
+            });
+          }, 1000);
+        }
+        if (next === "ended" || next === "mic-blocked" || next === "connection-lost" || next === "quota-reached" || next === "error") {
+          stopTimer();
+        }
+      },
+      onTranscript: setTranscript,
+    });
   };
 
   useEffect(() => {
