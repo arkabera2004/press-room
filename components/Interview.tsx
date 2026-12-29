@@ -13,6 +13,16 @@ const WRAP_UP_AT_SECONDS_LEFT = 20;
 const MAX_COUNTRY_LENGTH = 60;
 const MAX_AGENDA_LENGTH = 200;
 
+type Story = {
+  headline: string;
+  article: string;
+  quotes: string[];
+  dodgedQuestions: string[];
+  unverifiedRemovedCount: number;
+};
+
+type StoryState = "idle" | "loading" | "ready" | "not-enough" | "error";
+
 const STATUS_MESSAGES: Partial<Record<SessionStatus, string>> = {
   connecting: "Connecting to the journalist…",
   live: "Live — speak any time, you can interrupt the journalist.",
@@ -30,11 +40,42 @@ export default function Interview() {
   const [detail, setDetail] = useState<string | undefined>();
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [secondsLeft, setSecondsLeft] = useState(SESSION_LIMIT_SECONDS);
+  const [storyState, setStoryState] = useState<StoryState>("idle");
+  const [story, setStory] = useState<Story | null>(null);
+  const [storyError, setStoryError] = useState<string | undefined>();
 
   const sessionRef = useRef<LiveSessionHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wrappedUpRef = useRef(false);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const transcriptForStoryRef = useRef<TranscriptEntry[]>([]);
+
+  const fetchStory = async (entries: TranscriptEntry[]) => {
+    setStoryState("loading");
+    setStoryError(undefined);
+    try {
+      const res = await fetch("/api/story", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: entries.map((e) => ({ speaker: e.speaker, text: e.text })) }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setStoryState("error");
+        setStoryError(body.message ?? "Story generation failed.");
+        return;
+      }
+      if (body.notEnoughToReport) {
+        setStoryState("not-enough");
+        return;
+      }
+      setStory(body);
+      setStoryState("ready");
+    } catch (err) {
+      setStoryState("error");
+      setStoryError(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const stopTimer = () => {
     if (timerRef.current) {
@@ -59,6 +100,9 @@ export default function Interview() {
     setSecondsLeft(SESSION_LIMIT_SECONDS);
     setStatus("connecting");
     wrappedUpRef.current = false;
+    setStory(null);
+    setStoryState("idle");
+    setStoryError(undefined);
 
     // startLiveSession returns the handle synchronously (before mic/token/
     // socket setup finishes), so Stop works immediately even mid-connect.
@@ -87,6 +131,9 @@ export default function Interview() {
           if (next === "ended" || next === "mic-blocked" || next === "connection-lost" || next === "quota-reached" || next === "error") {
             stopTimer();
           }
+          if (next === "ended" && transcriptForStoryRef.current.length > 0) {
+            void fetchStory(transcriptForStoryRef.current);
+          }
         },
         onTranscript: setTranscript,
       },
@@ -102,6 +149,7 @@ export default function Interview() {
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    transcriptForStoryRef.current = transcript;
   }, [transcript]);
 
   const minutes = Math.floor(secondsLeft / 60);
@@ -193,6 +241,60 @@ export default function Interview() {
         )}
         <div ref={transcriptEndRef} />
       </div>
+
+      {storyState !== "idle" && (
+        <div style={{ marginTop: "1.5rem", borderTop: "1px solid #ddd", paddingTop: "1.5rem" }}>
+          {storyState === "loading" && <p>Writing the story…</p>}
+
+          {storyState === "not-enough" && (
+            <p>There wasn&apos;t enough said in this interview to write a story.</p>
+          )}
+
+          {storyState === "error" && (
+            <div>
+              <p style={{ color: "#b00020" }}>Couldn&apos;t generate the story{storyError ? `: ${storyError}` : "."}</p>
+              <button
+                onClick={() => void fetchStory(transcriptForStoryRef.current)}
+                style={buttonStyle("#111", false)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {storyState === "ready" && story && (
+            <article>
+              <p style={{ fontSize: "0.75rem", color: "#999", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                AI-generated practice story, not real news
+              </p>
+              <h2 style={{ fontSize: "1.3rem", margin: "0.25rem 0 0.75rem" }}>{story.headline}</h2>
+              <p style={{ lineHeight: 1.5 }}>{story.article}</p>
+              {story.quotes.length > 0 && (
+                <ul>
+                  {story.quotes.map((q, i) => (
+                    <li key={i}>&ldquo;{q}&rdquo;</li>
+                  ))}
+                </ul>
+              )}
+              {story.dodgedQuestions.length > 0 && (
+                <div>
+                  <strong>Questions left unanswered</strong>
+                  <ul>
+                    {story.dodgedQuestions.map((q, i) => (
+                      <li key={i}>{q}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {story.unverifiedRemovedCount > 0 && (
+                <p style={{ fontSize: "0.8rem", color: "#999" }}>
+                  {story.unverifiedRemovedCount} unverified quote{story.unverifiedRemovedCount === 1 ? "" : "s"} removed.
+                </p>
+              )}
+            </article>
+          )}
+        </div>
+      )}
     </main>
   );
 }
