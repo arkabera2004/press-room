@@ -20,7 +20,7 @@ function isQuotaError(err: unknown): boolean {
   return /quota|rate.?limit|429/i.test(message);
 }
 
-function validateBriefing(body: unknown): { country: string; agenda: string } | { error: string } {
+export function validateBriefing(body: unknown): { country: string; agenda: string } | { error: string } {
   if (typeof body !== "object" || body === null) return { error: "country and agenda are required." };
   const { country, agenda } = body as Record<string, unknown>;
   if (typeof country !== "string" || typeof agenda !== "string") {

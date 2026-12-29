@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev -p 3005",
     "build": "next build",
-    "start": "next start -p 3005"
+    "start": "next start -p 3005",
+    "test": "vitest run"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
@@ -14,9 +15,12 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "@vitest/ui": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

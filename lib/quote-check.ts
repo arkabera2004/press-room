@@ -7,8 +7,8 @@
 export function normalize(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, "")
-    .replace(/\s+/g, " ")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ") // punctuation becomes a separator, not deleted —
+    .replace(/\s+/g, " ") // otherwise "atrocity-cases" would wrongly collapse to one token
     .trim();
 }
 

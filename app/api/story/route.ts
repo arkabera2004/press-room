@@ -24,7 +24,7 @@ function isTransientError(err: unknown): boolean {
   return /quota|rate.?limit|429|503|UNAVAILABLE|fetch failed|ECONNRESET|ETIMEDOUT/i.test(message);
 }
 
-function validateTranscript(body: unknown): { entries: TranscriptEntry[] } | { error: string } {
+export function validateTranscript(body: unknown): { entries: TranscriptEntry[] } | { error: string } {
   if (typeof body !== "object" || body === null) return { error: "transcript is required." };
   const { transcript } = body as Record<string, unknown>;
   if (!Array.isArray(transcript) || transcript.length === 0) {
