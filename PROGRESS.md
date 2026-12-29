@@ -2,7 +2,7 @@
 
 Resume point for the autonomous build. Update after every phase.
 
-## Status: P5 done, starting P6
+## Status: P6 done — build complete through all given phases
 
 - [x] P0 — privacy fix (amended FAILURES.md to drop the unrelated repo's name, force-pushed, verified clean). Tag `checkpoint/p0`.
 - [x] P1 — reliable voice: idempotent full cleanup, stop-works-while-connecting (synchronous handle + cancelled flag), close code/reason logged (never the token), `apiVersion` resolved to `v1beta` with live evidence against the real API, server-side retry-on-quota (3 attempts), README corrected. Tag `checkpoint/p1`. A real `GEMINI_API_KEY` is now available in `.env.local` (gitignored) for live testing in later phases.
@@ -16,5 +16,8 @@ Resume point for the autonomous build. Update after every phase.
   - Interruption: confirmed via a temporary debug build (removed again) that the API's own `interrupted: true` signal fires and visibly cuts the journalist's line short in all three runs. Explicitly NOT claiming a timed/conversational interruption works — a pre-recorded WAV can't test that, and `docs/test-runs/README.md` says so.
   - Three scripted interviews (clear / dodges / near-silent) saved to `docs/test-runs/{clear,dodges,almost-silent}.json`, labeled SYNTHETIC TEST, NOT A REAL USER, with a README explaining what they show.
   - Tag `checkpoint/p5`.
+- [x] P6 — docs: rewrote `README.md` (what it is, how to run, how it works, audio path, model choices with evidence, trade-offs, what was left out, known limits, testing). The P6 instruction list was cut off after "README.md ... known limits." (trailing bare `-`), so P6 was treated as README-only — see `DECISIONS.md`. Tag `checkpoint/p6`.
+
+All phases given are complete. If resumed with "continue" and no new instructions, there is nothing further queued — check with the user for next steps.
 
 See `DECISIONS.md` for choices made along the way and `HUMAN_TODO.md` for anything blocked.
