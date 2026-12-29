@@ -18,6 +18,22 @@ Real problems hit while building this, their cause, and the fix. Not a changelog
 
 **Fix:** Allocate the intermediate `Uint8Array` from an explicit `new ArrayBuffer(...)` so the buffer type stays concrete through the `Int16Array`/`Float32Array` views (`lib/live-session.ts`, `base64ToFloat32`).
 
+## `verifyAgainstSource` wrongly rejected a correct quote containing a hyphen
+
+**What broke:** a new unit test (`lib/__tests__/quote-check.test.ts`) failed: a quote containing "atrocity-cases" was rejected even though "atrocity cases" (two words, no hyphen) appears verbatim in the source transcript.
+
+**Cause:** `normalize()` stripped punctuation by deleting it (`replace(..., "")`), so a hyphen between two words was removed without leaving a separator — "atrocity-cases" collapsed into the single token "atrocitycases", which no longer matched the source's two separate tokens "atrocity" "cases".
+
+**Fix:** punctuation is now replaced with a space instead of deleted, then whitespace is collapsed (`lib/quote-check.ts`, `normalize()`). Caught by the unit test before it ever reached the live API.
+
+## `stop()` during an in-flight `ai.live.connect()` could leak an open session
+
+**What broke:** a new unit test (mocked `@google/genai`) expected `session.close()` to be called once if `stop()` ran while `live.connect()` was still pending and the socket opened afterward — it wasn't.
+
+**Cause:** `cleanup()` had an all-or-nothing `cleanedUp` guard. If `stop()` ran before `session` was assigned (connect() still in flight), `cleanup()` ran once with `session` still `null` (so nothing to close) and set `cleanedUp = true`. When `connect()` later resolved and the code's own cancelled-check called `cleanup()` again to close the now-available session, the guard made it a no-op — the socket was opened and never closed.
+
+**Fix:** `cleanup()` no longer has a single boolean guard. Each resource is nulled out right after it's torn down, so a second `cleanup()` call only acts on whatever is still non-null — including a session that only became available after the first call (`lib/live-session.ts`).
+
 ## `npm run dev` silently used a different port
 
 **What broke:** Curling `localhost:3000` after starting the dev server returned an unrelated app's page ("Sanchay"), not this project.

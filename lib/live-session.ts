@@ -97,7 +97,6 @@ export function startLiveSession(
 ): LiveSessionHandle {
   let cancelled = false;
   let stopped = false;
-  let cleanedUp = false;
   let notifyTimeAlmostUpFn: (() => void) | null = null;
 
   let stream: MediaStream | null = null;
@@ -119,37 +118,48 @@ export function startLiveSession(
     activeSources = [];
   }
 
-  /** Tears down every resource that may have been created so far. Idempotent. */
+  /**
+   * Tears down whatever resources exist right now and nulls each one out, so
+   * it's safe to call repeatedly: a resource created *after* an earlier
+   * cleanup() call (e.g. a session that finishes connecting after stop() was
+   * already called once) still gets closed the next time cleanup() runs,
+   * instead of being silently skipped by an all-or-nothing "already cleaned
+   * up" flag.
+   */
   function cleanup() {
-    if (cleanedUp) return;
-    cleanedUp = true;
     try {
       processor?.disconnect();
     } catch {
       // already disconnected
     }
+    processor = null;
     try {
       micSource?.disconnect();
     } catch {
       // already disconnected
     }
+    micSource = null;
     stream?.getTracks().forEach((t) => t.stop());
+    stream = null;
     clearPlaybackQueue();
     try {
       captureContext?.close();
     } catch {
       // already closed
     }
+    captureContext = null;
     try {
       playbackContext?.close();
     } catch {
       // already closed
     }
+    playbackContext = null;
     try {
       session?.close();
     } catch {
       // already closed
     }
+    session = null;
   }
 
   const stop = () => {
