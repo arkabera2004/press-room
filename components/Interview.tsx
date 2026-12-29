@@ -9,6 +9,9 @@ import {
 } from "@/lib/live-session";
 
 const SESSION_LIMIT_SECONDS = 3 * 60;
+const WRAP_UP_AT_SECONDS_LEFT = 20;
+const MAX_COUNTRY_LENGTH = 60;
+const MAX_AGENDA_LENGTH = 200;
 
 const STATUS_MESSAGES: Partial<Record<SessionStatus, string>> = {
   connecting: "Connecting to the journalist…",
@@ -21,6 +24,8 @@ const STATUS_MESSAGES: Partial<Record<SessionStatus, string>> = {
 };
 
 export default function Interview() {
+  const [country, setCountry] = useState("");
+  const [agenda, setAgenda] = useState("");
   const [status, setStatus] = useState<SessionStatus | "idle">("idle");
   const [detail, setDetail] = useState<string | undefined>();
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
@@ -28,6 +33,7 @@ export default function Interview() {
 
   const sessionRef = useRef<LiveSessionHandle | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wrappedUpRef = useRef(false);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
   const stopTimer = () => {
@@ -43,37 +49,48 @@ export default function Interview() {
     sessionRef.current = null;
   };
 
+  const isLive = status === "connecting" || status === "live";
+  const canStart = country.trim().length > 0 && agenda.trim().length > 0 && !isLive;
+
   const handleStart = () => {
-    if (isLive) return; // already connecting/live — ignore a second click
+    if (!canStart) return;
     setDetail(undefined);
     setTranscript([]);
     setSecondsLeft(SESSION_LIMIT_SECONDS);
     setStatus("connecting");
+    wrappedUpRef.current = false;
 
     // startLiveSession returns the handle synchronously (before mic/token/
     // socket setup finishes), so Stop works immediately even mid-connect.
-    sessionRef.current = startLiveSession({
-      onStatus: (next, nextDetail) => {
-        setStatus(next);
-        setDetail(nextDetail);
-        if (next === "live") {
-          stopTimer();
-          timerRef.current = setInterval(() => {
-            setSecondsLeft((s) => {
-              if (s <= 1) {
-                handleStop();
-                return 0;
-              }
-              return s - 1;
-            });
-          }, 1000);
-        }
-        if (next === "ended" || next === "mic-blocked" || next === "connection-lost" || next === "quota-reached" || next === "error") {
-          stopTimer();
-        }
+    sessionRef.current = startLiveSession(
+      { country: country.trim(), agenda: agenda.trim() },
+      {
+        onStatus: (next, nextDetail) => {
+          setStatus(next);
+          setDetail(nextDetail);
+          if (next === "live") {
+            stopTimer();
+            timerRef.current = setInterval(() => {
+              setSecondsLeft((s) => {
+                if (s === WRAP_UP_AT_SECONDS_LEFT + 1 && !wrappedUpRef.current) {
+                  wrappedUpRef.current = true;
+                  sessionRef.current?.notifyTimeAlmostUp();
+                }
+                if (s <= 1) {
+                  handleStop();
+                  return 0;
+                }
+                return s - 1;
+              });
+            }, 1000);
+          }
+          if (next === "ended" || next === "mic-blocked" || next === "connection-lost" || next === "quota-reached" || next === "error") {
+            stopTimer();
+          }
+        },
+        onTranscript: setTranscript,
       },
-      onTranscript: setTranscript,
-    });
+    );
   };
 
   useEffect(() => {
@@ -87,24 +104,56 @@ export default function Interview() {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [transcript]);
 
-  const isLive = status === "connecting" || status === "live";
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;
+  const showBriefingForm = status === "idle" || status === "ended" || status === "mic-blocked" || status === "error" || status === "quota-reached";
 
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: "2rem 1rem", fontFamily: "system-ui, sans-serif" }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: "0.25rem" }}>Press Room</h1>
       <p style={{ color: "#666", marginBottom: "1.5rem" }}>
-        A live spoken interview with an AI journalist. Click Start and talk — you can interrupt at any time.
+        A live spoken Model UN press interview. Enter your country and agenda item, then face a tough AI
+        journalist for up to 3 minutes.
       </p>
+
+      {showBriefingForm && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginBottom: "1rem" }}>
+          <label>
+            <div style={{ fontSize: "0.85rem", color: "#444", marginBottom: "0.25rem" }}>
+              Country you represent
+            </div>
+            <input
+              value={country}
+              onChange={(e) => setCountry(e.target.value.slice(0, MAX_COUNTRY_LENGTH))}
+              maxLength={MAX_COUNTRY_LENGTH}
+              placeholder="e.g. Brazil"
+              style={inputStyle}
+            />
+          </label>
+          <label>
+            <div style={{ fontSize: "0.85rem", color: "#444", marginBottom: "0.25rem" }}>Agenda item</div>
+            <input
+              value={agenda}
+              onChange={(e) => setAgenda(e.target.value.slice(0, MAX_AGENDA_LENGTH))}
+              maxLength={MAX_AGENDA_LENGTH}
+              placeholder="e.g. Reforming UN Security Council veto power"
+              style={inputStyle}
+            />
+          </label>
+          <p style={{ fontSize: "0.8rem", color: "#777", margin: 0 }}>
+            Use headphones for the best experience. Your audio is sent to Google&apos;s Gemini API to run this
+            interview, and on the free tier that data may be used by Google to improve its products.
+          </p>
+        </div>
+      )}
 
       <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
         {!isLive ? (
-          <button onClick={handleStart} style={buttonStyle("#111")}>
+          <button onClick={handleStart} disabled={!canStart} style={buttonStyle("#111", !canStart)}>
             Start
           </button>
         ) : (
-          <button onClick={handleStop} style={buttonStyle("#b00020")}>
+          <button onClick={handleStop} style={buttonStyle("#b00020", false)}>
             Stop
           </button>
         )}
@@ -148,7 +197,16 @@ export default function Interview() {
   );
 }
 
-function buttonStyle(background: string): React.CSSProperties {
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  padding: "0.5rem 0.75rem",
+  fontSize: "1rem",
+  border: "1px solid #ccc",
+  borderRadius: 6,
+  boxSizing: "border-box",
+};
+
+function buttonStyle(background: string, disabled: boolean): React.CSSProperties {
   return {
     background,
     color: "#fff",
@@ -156,6 +214,7 @@ function buttonStyle(background: string): React.CSSProperties {
     borderRadius: 8,
     padding: "0.6rem 1.4rem",
     fontSize: "1rem",
-    cursor: "pointer",
+    cursor: disabled ? "not-allowed" : "pointer",
+    opacity: disabled ? 0.5 : 1,
   };
 }
