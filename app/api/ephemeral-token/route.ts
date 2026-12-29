@@ -20,6 +20,12 @@ function isQuotaError(err: unknown): boolean {
   return /quota|rate.?limit|429/i.test(message);
 }
 
+/** Quota limits plus generic transient network blips — both are worth a retry. */
+function isTransientError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return isQuotaError(err) || /503|UNAVAILABLE|fetch failed|ECONNRESET|ETIMEDOUT/i.test(message);
+}
+
 export function validateBriefing(body: unknown): { country: string; agenda: string } | { error: string } {
   if (typeof body !== "object" || body === null) return { error: "country and agenda are required." };
   const { country, agenda } = body as Record<string, unknown>;
@@ -77,8 +83,8 @@ async function createTokenWithRetry(
       });
     } catch (err) {
       lastErr = err;
-      if (!isQuotaError(err) || attempt === MAX_RETRIES) break;
-      console.warn(`[ephemeral-token] quota hit, retry ${attempt}/${MAX_RETRIES - 1}`);
+      if (!isTransientError(err) || attempt === MAX_RETRIES) break;
+      console.warn(`[ephemeral-token] transient failure, retry ${attempt}/${MAX_RETRIES - 1}`);
       await new Promise((r) => setTimeout(r, RETRY_DELAY_MS * attempt));
     }
   }

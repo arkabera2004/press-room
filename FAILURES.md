@@ -34,6 +34,22 @@ Real problems hit while building this, their cause, and the fix. Not a changelog
 
 **Fix:** `cleanup()` no longer has a single boolean guard. Each resource is nulled out right after it's torn down, so a second `cleanup()` call only acts on whatever is still non-null — including a session that only became available after the first call (`lib/live-session.ts`).
 
+## Continuous fake-microphone audio prevented the journalist from ever speaking
+
+**What broke:** driving the real app in Chromium with Playwright's fake-file-for-audio-capture, fed by a plain `say`-generated WAV, gave wildly inconsistent results: sometimes the journalist's opening line got cut off after 1-2 words, sometimes nothing was ever said for the whole test run — across identical runs with the same code.
+
+**Cause:** Chrome's fake microphone starts "speaking" the recorded file the instant the page gets mic access. A real person's mic is silent until they actually talk; this one is never silent. The model's own voice-activity detection treated that as the user talking continuously from the very first instant, so it either interrupted the journalist's kickoff almost immediately or (if timing landed differently) suppressed generation entirely, waiting for a "finished speaking" signal that a continuous non-stop recording never sends.
+
+**Fix:** not a code fix — padded each test WAV with ~6 seconds of silence up front (`ffmpeg -f lavfi -i anullsrc=r=16000:cl=mono -t 6 silence.wav`, concatenated before the spoken part) so the journalist's opening line has room to complete before the delegate's recorded voice begins. After that, three runs were consistent and interruption (confirmed via the server's own `interrupted: true` signal) happened naturally when the delegate's voice did start. See `docs/test-runs/README.md`.
+
+## `/api/ephemeral-token` only retried quota errors, not generic network failures
+
+**What broke:** a live Playwright run failed with the app showing "Something went wrong starting the interview. (fetch failed)" — the token route returned 502 on the first network hiccup talking to Google, with no retry.
+
+**Cause:** `isQuotaError()` only matched quota/rate-limit wording. A transient `fetch failed` (seen more than once against the real API from this environment — see the rate-limit testing notes in `DECISIONS.md`) isn't a quota error, so it skipped the retry loop entirely and failed on the first attempt.
+
+**Fix:** added a broader `isTransientError()` (quota wording OR `503`/`UNAVAILABLE`/`fetch failed`/`ECONNRESET`/`ETIMEDOUT`) and retry on that instead — matching the classification `/api/story` already used. Re-ran the same scenario afterward and it succeeded.
+
 ## `npm run dev` silently used a different port
 
 **What broke:** Curling `localhost:3000` after starting the dev server returned an unrelated app's page ("Sanchay"), not this project.
