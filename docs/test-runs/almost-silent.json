@@ -1,0 +1,35 @@
+{
+  "label": "almost-silent",
+  "note": "SYNTHETIC TEST, NOT A REAL USER",
+  "country": "Japan",
+  "agenda": "Ocean plastic treaty",
+  "statusTimeline": [
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist."
+  ],
+  "journalistSpokeFirst": true,
+  "transcript": [
+    "JournalistI'm Dana Reyes, and I want to ask the delegate of Japan about your stance on the upcoming",
+    "YouNo comment.",
+    "JournalistA blanket refusal doesn't help us understand your position. What is the delegate of Japan's specific policy regarding legally binding",
+    "YouNo comment.",
+    "JournalistSince you won't address the policy, let's look at the"
+  ],
+  "bothSpeakersAppeared": true,
+  "stopReachedEndedState": true,
+  "storyOutcome": "not-enough",
+  "consoleLogs": [
+    "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "[HMR] connected",
+    "Warning: Ephemeral token support is experimental and may change in future versions.",
+    "Warning: The SDK's ephemeral token support is in v1alpha only. Please use const ai = new GoogleGenAI({apiKey: token.name, httpOptions: { apiVersion: 'v1alpha' }}); before session connection.",
+    "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)"
+  ],
+  "pageErrors": []
+}

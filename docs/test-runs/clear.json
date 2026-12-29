@@ -1,0 +1,44 @@
+{
+  "label": "clear",
+  "note": "SYNTHETIC TEST, NOT A REAL USER",
+  "country": "Brazil",
+  "agenda": "Veto reform",
+  "statusTimeline": [
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist."
+  ],
+  "journalistSpokeFirst": true,
+  "transcript": [
+    "JournalistI'm Dana Reyes, and I'm here to get straight to the point with the delegate",
+    "YouWe support reform of the veto power. Specifically, Brazil proposes limiting its use in mass atrocity cases, including genocide and war crimes. We believe permanent members should not be able to block humanitarian intervention.",
+    "JournalistDelegate of Brazil, how do you propose enforcing that restriction when any permanent"
+  ],
+  "bothSpeakersAppeared": true,
+  "stopReachedEndedState": true,
+  "storyOutcome": "ready",
+  "headline": "Brazil Delegate Discusses Veto Power Reform at Model UN",
+  "article": "During a practice interview, the delegate representing Brazil addressed the topic of reforming the veto power. The delegate stated that Brazil supports limiting the use of the veto in mass atrocity cases, which include genocide and war crimes. According to the delegate, permanent members of the council should not have the ability to block humanitarian intervention. The discussion focused on these proposed changes to international procedures before being cut short.",
+  "quotes": [
+    "“We support reform of the veto power”",
+    "“Brazil proposes limiting its use in mass atrocity cases”"
+  ],
+  "dodgedQuestions": [
+    "Delegate of Brazil, how do you propose enforcing that restriction when any permanent member can simply"
+  ],
+  "unverifiedNote": null,
+  "consoleLogs": [
+    "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "[HMR] connected",
+    "Warning: Ephemeral token support is experimental and may change in future versions.",
+    "Warning: The SDK's ephemeral token support is in v1alpha only. Please use const ai = new GoogleGenAI({apiKey: token.name, httpOptions: { apiVersion: 'v1alpha' }}); before session connection.",
+    "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)",
+    "[live-session] closed code=1000 reason=(none)"
+  ],
+  "pageErrors": []
+}

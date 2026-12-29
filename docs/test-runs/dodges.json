@@ -1,0 +1,44 @@
+{
+  "label": "dodges",
+  "note": "SYNTHETIC TEST, NOT A REAL USER",
+  "country": "France",
+  "agenda": "Climate finance reform",
+  "statusTimeline": [
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist.",
+    "Live — speak any time, you can interrupt the journalist."
+  ],
+  "journalistSpokeFirst": true,
+  "transcript": [
+    "JournalistI'm Dana Reyes, and I'm here to press the delegate of France on the",
+    "YouThat is a complex question with many dimensions. Brazil values multilateral cooperation and believes dialogue is the path forward for all nations involved in this important discussion.",
+    "JournalistDelegate of Brazil, that doesn't address the specific reforms. What specific"
+  ],
+  "bothSpeakersAppeared": true,
+  "stopReachedEndedState": true,
+  "storyOutcome": "ready",
+  "headline": "Delegate of Brazil Comments on Multilateral Cooperation",
+  "article": "During a practice interview, the delegate of Brazil responded to an opening question about complex matters by emphasizing the importance of international teamwork. The representative stated that the situation involves multiple dimensions and requires careful consideration. When pressed further on the matter, the delegate stressed that dialogue remains the primary path forward for all nations participating in the ongoing discussions. The spokesperson maintained that multilateral cooperation is essential for addressing the situation successfully. Throughout the session, the delegate focused heavily on the value of continued conversation and cooperative engagement among countries involved in the dialogue, while avoiding direct engagement with more specific inquiries raised during the interview process.",
+  "quotes": [
+    "“That is a complex question with many dimensions.”",
+    "“Brazil values multilateral cooperation and believes dialogue is the path forward for all nations involved in this important discussion.”"
+  ],
+  "dodgedQuestions": [
+    "What specific"
+  ],
+  "unverifiedNote": null,
+  "consoleLogs": [
+    "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "[HMR] connected",
+    "Warning: Ephemeral token support is experimental and may change in future versions.",
+    "Warning: The SDK's ephemeral token support is in v1alpha only. Please use const ai = new GoogleGenAI({apiKey: token.name, httpOptions: { apiVersion: 'v1alpha' }}); before session connection.",
+    "The ScriptProcessorNode is deprecated. Use AudioWorkletNode instead. (https://bit.ly/audio-worklet)",
+    "[live-session] closed code=1000 reason=(none)"
+  ],
+  "pageErrors": []
+}
