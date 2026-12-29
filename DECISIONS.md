@@ -27,3 +27,9 @@ Sensible-default calls made autonomously, with reasoning, so they can be explain
 - **The sandbox's network to the Gemini API was itself flaky during testing** — saw one genuine 503 ("high demand") and one generic `fetch failed`, both transient and gone on retry. This is exactly the class of failure the required retry-with-backoff (3 attempts) protects against, and it's real evidence it's needed, not a hypothetical.
 - **The 120-180 word article length and "no quotation marks in the article" are prompted, not mechanically enforced.** The quote/dodge-question lists ARE mechanically checked (`lib/quote-check.ts`) because those are the part the task calls out as needing a real guarantee; re-prompting or truncating to hit an exact word count would add real complexity for a cosmetic constraint, so I didn't.
 - **"Not enough to report" is a distinct 200 response (`notEnoughToReport: true`), not an error.** It's an expected outcome (a near-silent delegate), not a failure — logging it as a "failure" or 4xx would miscategorize it.
+
+## P4
+
+- **Plain CSS classes in `app/globals.css`, no CSS-in-JS/UI library**, per the rule. Serif body font (system serif stack — Georgia/Times, no external font request) for the newspaper feel; UI chrome (labels, buttons, status) stays in a sans-serif stack for legibility, matching how real newspaper sites split masthead/body serif from UI sans-serif.
+- **"New interview" resets state but keeps the typed country/agenda values** rather than clearing them — a delegate re-running the same brief shouldn't have to retype it, and nothing says it must be cleared.
+- **Copy story copies plain text** (headline, article, quotes, dodged questions) via `navigator.clipboard.writeText`, not HTML/rich text — simplest thing that's actually useful to paste anywhere.
