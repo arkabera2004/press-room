@@ -35,11 +35,10 @@ Uses **`gemini-live-1`**, Google's current turn-based Live API model, on the fre
 6. If you start talking while the journalist is mid-sentence, Gemini detects that (voice-activity detection) and tells the browser "you were interrupted" — the browser immediately throws away any audio it had queued up to play, so the journalist stops talking right away instead of finishing its sentence.
 7. After 3 minutes (or when you click Stop), the browser closes the microphone and the connection.
 
+## A note on the Live API's `apiVersion`
+
+Official Gemini docs (Dec 2026) say ephemeral tokens require `apiVersion: "v1beta"`. The installed `@google/genai` SDK (3.12.0) instead warns in its own source unless you use `"v1alpha"`. Tested directly against the real API with a real key: **both versions successfully open a live session** (`onopen` fires for each) — `v1beta` is used here since it matches current docs and skips the SDK's stale warning. See `DECISIONS.md`.
+
 ## Known limitations / not tested here
 
-See `FAILURES.md` for real issues hit during development. Things I could not verify in this environment (no browser, no Gemini API key available to me):
-- An actual end-to-end spoken conversation against the live Gemini API.
-- The mic-blocked, connection-lost, and quota-reached UI states with a real browser and a real key.
-- Real interruption/barge-in behavior against the live model.
-
-What I did verify: the production build and type-check pass, the dev server serves the page, and the API route correctly returns a `server_misconfigured` error when `GEMINI_API_KEY` is unset (rather than ever trying to expose a missing/empty key to the browser).
+See `FAILURES.md` for real issues hit during development, and `PROGRESS.md`/`HUMAN_TODO.md` for what's in flight. Verified so far: production build and type-check pass; the dev server serves the page; the API route returns `server_misconfigured` when `GEMINI_API_KEY` is unset; ephemeral token creation and opening a live socket both succeed against the real API under both `v1beta` and `v1alpha`. Not yet verified: a full spoken conversation (transcript, playback, interruption) end-to-end in a real browser — that needs the Playwright pass described in the project's later phases.
