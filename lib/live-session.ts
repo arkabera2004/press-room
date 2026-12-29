@@ -37,6 +37,14 @@ export interface LiveSessionHandle {
   /** Stops the session. Safe to call multiple times, and safe to call while
    * still connecting (the session will never go live afterwards). */
   stop: () => void;
+  /** Tells the journalist time is almost up, so it wraps up with a closing
+   * question instead of starting a new line of questioning. No-op if not live. */
+  notifyTimeAlmostUp: () => void;
+}
+
+export interface StartLiveSessionInput {
+  country: string;
+  agenda: string;
 }
 
 /** Downsamples a Float32 PCM buffer from `fromRate` to `toRate` via linear interpolation. */
@@ -83,10 +91,14 @@ function base64ToFloat32(base64: string): Float32Array<ArrayBuffer> {
  * (all async) has finished — stop() cancels whichever step is in flight and
  * the session never goes live afterwards.
  */
-export function startLiveSession(handlers: LiveSessionHandlers): LiveSessionHandle {
+export function startLiveSession(
+  { country, agenda }: StartLiveSessionInput,
+  handlers: LiveSessionHandlers,
+): LiveSessionHandle {
   let cancelled = false;
   let stopped = false;
   let cleanedUp = false;
+  let notifyTimeAlmostUpFn: (() => void) | null = null;
 
   let stream: MediaStream | null = null;
   let session: Session | null = null;
@@ -148,6 +160,10 @@ export function startLiveSession(handlers: LiveSessionHandlers): LiveSessionHand
     handlers.onStatus("ended");
   };
 
+  const notifyTimeAlmostUp = () => {
+    notifyTimeAlmostUpFn?.();
+  };
+
   (async () => {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -165,7 +181,11 @@ export function startLiveSession(handlers: LiveSessionHandlers): LiveSessionHand
     let token: string;
     let model: string;
     try {
-      const tokenRes = await fetch("/api/ephemeral-token", { method: "POST" });
+      const tokenRes = await fetch("/api/ephemeral-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ country, agenda }),
+      });
       if (!tokenRes.ok) {
         const body = await tokenRes.json().catch(() => ({ error: "token_creation_failed" }));
         if (!cancelled) {
@@ -221,6 +241,8 @@ export function startLiveSession(handlers: LiveSessionHandlers): LiveSessionHand
         model,
         callbacks: {
           onopen: () => {
+            // Fires before `session` is assigned below (SDK resolves the
+            // connect() promise only after setup completes) — status only.
             if (!cancelled) handlers.onStatus("live");
           },
           onmessage: (message) => {
@@ -289,6 +311,20 @@ export function startLiveSession(handlers: LiveSessionHandlers): LiveSessionHand
       return;
     }
 
+    // The journalist opens the interview without waiting for the delegate
+    // to speak first.
+    session.sendClientContent({ turnComplete: true });
+    notifyTimeAlmostUpFn = () => {
+      try {
+        session?.sendClientContent({
+          turns: "The interview is almost out of time. Wrap up now: ask for the delegate's one closing line, then stop asking new questions.",
+          turnComplete: true,
+        });
+      } catch {
+        // session already closed
+      }
+    };
+
     // --- Capture (downsampled to 16kHz PCM for the model) ---
     captureContext = new AudioContext();
     micSource = captureContext.createMediaStreamSource(stream);
@@ -304,5 +340,5 @@ export function startLiveSession(handlers: LiveSessionHandlers): LiveSessionHand
     };
   })();
 
-  return { stop };
+  return { stop, notifyTimeAlmostUp };
 }
