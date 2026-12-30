@@ -298,12 +298,16 @@ export function startLiveSession(
           onerror: (event) => {
             // Never log the token or the event's raw contents, which could echo it back.
             console.error("[live-session] socket error");
-            if (!cancelled) handlers.onStatus("connection-lost");
+            const wasAlreadyCancelled = cancelled;
+            cleanup(); // the connection is gone either way — mic and contexts must stop
+            if (!wasAlreadyCancelled) handlers.onStatus("connection-lost");
             void event;
           },
           onclose: (event) => {
             console.log(`[live-session] closed code=${event.code} reason=${event.reason || "(none)"}`);
-            if (cancelled) return;
+            const wasAlreadyCancelled = cancelled;
+            cleanup(); // safe to call even if stop() already did — see cleanup()'s own doc
+            if (wasAlreadyCancelled) return;
             const quota = /quota|rate.?limit/i.test(event.reason ?? "");
             handlers.onStatus(quota ? "quota-reached" : "connection-lost", event.reason);
           },

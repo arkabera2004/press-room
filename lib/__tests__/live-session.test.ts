@@ -93,6 +93,57 @@ describe("startLiveSession — stop while connecting", () => {
   });
 });
 
+describe("startLiveSession — disconnect from the server side", () => {
+  it("turns off the mic when the socket closes unexpectedly (onclose)", async () => {
+    const { stream, track } = makeFakeStream();
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockResolvedValue(stream);
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ token: "auth_tokens/fake", model: "gemini-live-1" }),
+    });
+    const fakeSession = makeFakeSession();
+    let capturedCallbacks: { onclose: (e: { code: number; reason: string }) => void } | undefined;
+    mockConnect.mockImplementation((params: { callbacks: typeof capturedCallbacks }) => {
+      capturedCallbacks = params.callbacks;
+      return Promise.resolve(fakeSession);
+    });
+
+    const onStatus = vi.fn();
+    startLiveSession({ country: "Brazil", agenda: "Veto reform" }, { onStatus, onTranscript: vi.fn() });
+    await flush(); // reach "live"
+
+    // Server drops the connection — never initiated by our own stop().
+    capturedCallbacks!.onclose({ code: 1006, reason: "abnormal closure" });
+
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(onStatus.mock.calls.some(([s]) => s === "connection-lost")).toBe(true);
+  });
+
+  it("turns off the mic on a socket error (onerror)", async () => {
+    const { stream, track } = makeFakeStream();
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockResolvedValue(stream);
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: async () => ({ token: "auth_tokens/fake", model: "gemini-live-1" }),
+    });
+    const fakeSession = makeFakeSession();
+    let capturedCallbacks: { onerror: (e: unknown) => void } | undefined;
+    mockConnect.mockImplementation((params: { callbacks: typeof capturedCallbacks }) => {
+      capturedCallbacks = params.callbacks;
+      return Promise.resolve(fakeSession);
+    });
+
+    const onStatus = vi.fn();
+    startLiveSession({ country: "Brazil", agenda: "Veto reform" }, { onStatus, onTranscript: vi.fn() });
+    await flush(); // reach "live"
+
+    capturedCallbacks!.onerror(new Event("error"));
+
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(onStatus.mock.calls.some(([s]) => s === "connection-lost")).toBe(true);
+  });
+});
+
 describe("startLiveSession — cleanup is idempotent", () => {
   it("stop() is safe to call twice without double side effects", async () => {
     const { stream, track } = makeFakeStream();
