@@ -62,7 +62,7 @@ A quick explainer for talking through this project out loud, e.g. in an intervie
    It's the model built for turn-based spoken conversation with built-in interruption detection, and it's free to use for this kind of project.
 
 9. **Why pick a different, smaller AI model for writing the story?**
-   The voice model is slower for writing text. A smaller, faster text model was tested and gave a quick, accurate story without wandering off-topic.
+   Three models were actually tested against the real API, not just guessed at: `gemini-2.5-flash` turned out to be retired for new users (the API itself returned a 404 and named `gemini-3.5-flash-lite` as its replacement); `gemini-3.8-flash` worked but is a slow "thinking" model — single calls took 1-2+ minutes in testing, too slow for a UI someone is waiting on; `gemini-3.5-flash-lite` was fast (1-3 seconds) and stayed grounded to only the given transcript, with no invented outside facts, across repeated tests. See `DECISIONS.md`, P3.
 
 10. **How do you know any of this actually works, not just "looks right in the code"?**
     It was tested against the real Google service, with a real browser, using a recorded voice as a stand-in microphone. The transcripts and stories from those test runs are saved in `docs/test-runs/`.
@@ -73,7 +73,8 @@ Each one is a single-line edit, easy to make live if asked to "change X."
 
 1. **Make the interview shorter or longer.**
    File: `components/Interview.tsx`, line 11: `const SESSION_LIMIT_SECONDS = 3 * 60;`
-   Change `3 * 60` to any number of seconds, e.g. `5 * 60` for five minutes.
+   Change `3 * 60` to any number of seconds, e.g. `2 * 60` for two minutes.
+   Going past about 4 minutes also needs a longer `expireTime` in `app/api/ephemeral-token/route.ts` (line 70) — that token currently expires 5 minutes after it's created, so a longer interview could run past it and get cut off mid-conversation.
 
 2. **Change when the journalist gets told to "wrap up."**
    File: `components/Interview.tsx`, line 12: `const WRAP_UP_AT_SECONDS_LEFT = 20;`
