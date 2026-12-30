@@ -42,9 +42,18 @@ export interface VerifyResult {
   removedCount: number;
 }
 
-/** Keeps only the candidates that appear word-for-word (case/punctuation/whitespace-insensitive) in `sourceLines`. */
+/**
+ * Keeps only the candidates that appear word-for-word (case/punctuation/
+ * whitespace-insensitive) within a SINGLE line of `sourceLines`. Each line is
+ * checked separately, never joined together — joining would let a quote be
+ * stitched across two unrelated lines (e.g. the end of one answer plus the
+ * start of a different one) that was never actually said as one phrase.
+ */
 export function verifyAgainstSource(candidates: string[], sourceLines: string[]): VerifyResult {
-  const haystack = tokenize(sourceLines.join(" "));
-  const verified = candidates.filter((c) => containsSubsequence(haystack, tokenize(c)));
+  const lineTokenLists = sourceLines.map(tokenize);
+  const verified = candidates.filter((c) => {
+    const needle = tokenize(c);
+    return lineTokenLists.some((lineTokens) => containsSubsequence(lineTokens, needle));
+  });
   return { verified, removedCount: candidates.length - verified.length };
 }

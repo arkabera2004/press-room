@@ -64,6 +64,16 @@ describe("verifyAgainstSource", () => {
     expect(verified).toEqual([]);
     expect(removedCount).toBe(1);
   });
+
+  it("rejects a quote stitched across two separate answer lines", () => {
+    // Joining lines with a space would make "we support" (end of line 1) run
+    // into "nuclear weapons" (start of line 2), fabricating a quote nobody
+    // actually said in one breath.
+    const twoAnswers = ["We do not know who we support.", "Nuclear weapons are a threat."];
+    const { verified, removedCount } = verifyAgainstSource(["we support nuclear weapons"], twoAnswers);
+    expect(verified).toEqual([]);
+    expect(removedCount).toBe(1);
+  });
 });
 
 describe("wordCount", () => {
