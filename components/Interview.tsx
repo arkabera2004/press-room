@@ -58,7 +58,11 @@ export default function Interview() {
       const res = await fetch("/api/story", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: entries.map((e) => ({ speaker: e.speaker, text: e.text })) }),
+        body: JSON.stringify({
+          transcript: entries.map((e) => ({ speaker: e.speaker, text: e.text })),
+          country: country.trim(),
+          agenda: agenda.trim(),
+        }),
       });
       const body = await res.json();
       if (!res.ok) {
