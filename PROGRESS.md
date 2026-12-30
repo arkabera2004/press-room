@@ -2,7 +2,7 @@
 
 Resume point for the autonomous build. Update after every phase.
 
-## Status: P6 done — build complete through all given phases
+## Status: P7 done — review fixes complete
 
 - [x] P0 — privacy fix (amended FAILURES.md to drop the unrelated repo's name, force-pushed, verified clean). Tag `checkpoint/p0`.
 - [x] P1 — reliable voice: idempotent full cleanup, stop-works-while-connecting (synchronous handle + cancelled flag), close code/reason logged (never the token), `apiVersion` resolved to `v1beta` with live evidence against the real API, server-side retry-on-quota (3 attempts), README corrected. Tag `checkpoint/p1`. A real `GEMINI_API_KEY` is now available in `.env.local` (gitignored) for live testing in later phases.
@@ -17,6 +17,16 @@ Resume point for the autonomous build. Update after every phase.
   - Three scripted interviews (clear / dodges / near-silent) saved to `docs/test-runs/{clear,dodges,almost-silent}.json`, labeled SYNTHETIC TEST, NOT A REAL USER, with a README explaining what they show.
   - Tag `checkpoint/p5`.
 - [x] P6 — docs: rewrote `README.md` (what it is, how to run, how it works, audio path, model choices with evidence, trade-offs, what was left out, known limits, testing). The P6 instruction list was cut off after "README.md ... known limits." (trailing bare `-`), so P6 was treated as README-only — see `DECISIONS.md`. Tag `checkpoint/p6`.
+
+- [x] P7 — review fixes (found after the build was first called complete, during a dedicated review pass):
+  1. `verifyAgainstSource` no longer joins transcript lines before searching — a quote can't be stitched from two separate answers. Failing test written first.
+  2. `verifyDodgedQuestions()` added: a journalist line only counts as dodged if it ends with "?" AND the delegate spoke after it. Wired into `/api/story`.
+  3. `onclose`/`onerror` in `lib/live-session.ts` now call `cleanup()`, so a server-side disconnect (not just a user-initiated Stop) turns off the mic.
+  4. `/api/story` now receives and validates `country`/`agenda` (reusing `validateBriefing`), appended as a data-only block so the story names the right country.
+  5. `docs/test-runs/README.md` corrected — the "Brazil" mix-up was a test-authoring mistake (wrong word in the scripted audio), not a model quality issue.
+  6. All of the above logged in `FAILURES.md`, explicitly noting they were found in review, not in the original P0-P6 build.
+  7. `HOW_IT_WORKS.md` added — plain-English explainer: audio path, token, interruption, quote check, 10 likely interview Q&A, 3 small practice edits with exact file/line.
+  - All tests pass (38), build passes. Tag `checkpoint/p7`.
 
 All phases given are complete. If resumed with "continue" and no new instructions, there is nothing further queued — check with the user for next steps.
 
