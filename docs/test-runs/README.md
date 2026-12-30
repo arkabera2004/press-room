@@ -17,7 +17,7 @@ Each file is the full result object the test script produced: the status timelin
 - Stop reliably reaches the "ended" UI state in all three.
 - `almost-silent` correctly produces `"storyOutcome": "not-enough"` — the delegate said under 25 words ("No comment." twice), so no story was generated, matching the rule.
 - `dodges` correctly identifies the delegate's evasive answer and the journalist's own follow-up calls it out, matching `journalist.md`'s "name the dodge" instruction.
-- In `dodges`, the model once called the French delegate "Delegate of Brazil" — a real model-quality slip (not a bug in this app's code), left in rather than smoothed over.
+- In `dodges`, the journalist called the France-scenario delegate "Delegate of Brazil." This is **not** a model mistake: the scripted delegate audio for that scenario was mistakenly generated with the word "Brazil" in it (`say -o dodge.aiff "...Brazil values multilateral cooperation..."`) even though the scenario's country field was "France" — a test-authoring error, not an app bug. The journalist correctly repeated back what it actually heard spoken. See `FAILURES.md`.
 
 ## Interruption
 

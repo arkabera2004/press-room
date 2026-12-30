@@ -50,6 +50,42 @@ Real problems hit while building this, their cause, and the fix. Not a changelog
 
 **Fix:** added a broader `isTransientError()` (quota wording OR `503`/`UNAVAILABLE`/`fetch failed`/`ECONNRESET`/`ETIMEDOUT`) and retry on that instead — matching the classification `/api/story` already used. Re-ran the same scenario afterward and it succeeded.
 
+## Review findings (found in post-complete review, not the original build)
+
+The four entries below were all found after the build was first called complete, during a dedicated review pass (P7) — not during the P0-P6 build itself.
+
+### Quotes could be stitched together across two unrelated answer lines
+
+**What broke:** `verifyAgainstSource` would accept a quote like "we support nuclear weapons" even when the delegate actually said two separate things: "We do not know who we support." and, in a different answer, "Nuclear weapons are a threat."
+
+**Cause:** the function joined every source line into one string before searching (`sourceLines.join(" ")`), so the tail of one line and the head of another became adjacent tokens — fabricating a phrase nobody ever said in one breath.
+
+**Fix:** each line is now tokenized and searched independently; a candidate only verifies if it appears intact within a single line (`lib/quote-check.ts`).
+
+### Dodged questions didn't require the question to actually be left open
+
+**What broke:** a journalist line cut off mid-sentence by Stop or an interruption (e.g. "Delegate of Brazil, how do you propose enforcing") could still be reported as a "dodged question," and so could a question with nothing after it to dodge (the session ended, or the journalist immediately asked something else, right after it).
+
+**Cause:** the old check only verified the words existed somewhere in a journalist line — it never checked whether that line was a genuine, complete question, or whether the delegate had actually had a turn after it.
+
+**Fix:** added `verifyDodgedQuestions()`, which only accepts a journalist line that (a) ends with "?" and (b) is followed somewhere later by a delegate turn (`lib/quote-check.ts`, wired into `app/api/story/route.ts`).
+
+### A dropped connection left the microphone running
+
+**What broke:** if the Live API connection closed or errored on its own (not from the user clicking Stop — a network drop, a server-side close), the app reported "connection lost" but never released the microphone, the AudioContexts, or the stale session reference.
+
+**Cause:** `onclose` and `onerror` updated status but never called `cleanup()` — only the user-initiated `stop()` path did.
+
+**Fix:** both callbacks now call `cleanup()` first (`lib/live-session.ts`).
+
+### `docs/test-runs/README.md` wrongly blamed the model for a test-authoring mistake
+
+**What broke:** the README claimed the journalist calling the France-scenario delegate "Delegate of Brazil" was a "real model-quality slip."
+
+**Cause:** the scripted delegate audio for that scenario was generated with the word "Brazil" actually spoken in it (a copy-paste leftover from the `clear` scenario's script), even though the scenario's country was France. The journalist correctly repeated back what the audio actually said — the bug was in how the test audio was authored, not in the model's output.
+
+**Fix:** corrected the README text to describe what actually happened instead of blaming the model.
+
 ## `npm run dev` silently used a different port
 
 **What broke:** Curling `localhost:3000` after starting the dev server returned an unrelated app's page ("Sanchay"), not this project.
