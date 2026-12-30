@@ -57,3 +57,30 @@ export function verifyAgainstSource(candidates: string[], sourceLines: string[])
   });
   return { verified, removedCount: candidates.length - verified.length };
 }
+
+export interface TranscriptLine {
+  speaker: "user" | "journalist";
+  text: string;
+}
+
+/**
+ * Keeps only candidates that are a real, left-open dodged question: the
+ * journalist's line must actually end with "?" (a question cut off by Stop
+ * or an interruption never does), AND the delegate must have spoken at some
+ * point after that line — otherwise the question was never actually left
+ * for the delegate to answer or dodge (e.g. the session ended, or the
+ * journalist asked something else next, right after it).
+ */
+export function verifyDodgedQuestions(candidates: string[], transcript: TranscriptLine[]): VerifyResult {
+  const eligibleJournalistLines = transcript
+    .map((line, index) => ({ ...line, index }))
+    .filter((line) => line.speaker === "journalist" && line.text.trim().endsWith("?"))
+    .filter((line) => transcript.slice(line.index + 1).some((later) => later.speaker === "user"));
+
+  const eligibleTokenLists = eligibleJournalistLines.map((line) => tokenize(line.text));
+  const verified = candidates.filter((c) => {
+    const needle = tokenize(c);
+    return eligibleTokenLists.some((lineTokens) => containsSubsequence(lineTokens, needle));
+  });
+  return { verified, removedCount: candidates.length - verified.length };
+}
